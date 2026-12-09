@@ -18,6 +18,11 @@ jobs:
           aarch64-linux-gnu-ld --version | head -1
           clang --version | head -1
 
+      - name: Strip missing KernelSU submodule references
+        run: |
+          grep -v 'kernelsu/Kconfig' drivers/Kconfig > /tmp/kconfig && mv /tmp/kconfig drivers/Kconfig
+          grep -v 'CONFIG_KSU' drivers/Makefile > /tmp/drivers-makefile && mv /tmp/drivers-makefile drivers/Makefile
+
       - name: Configure
         env:
           CC: ${{ github.workspace }}/clang-r346389c/bin/clang-8
