@@ -1,0 +1,52 @@
+name: build-kirin970-vmlinux
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install host packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential bc bison flex libssl-dev libelf-dev python-is-python3
+
+      - name: Prepare bundled toolchains
+        run: |
+          chmod +x clang-r346389c/bin/* gcc4.9/bin/*
+          clang-r346389c/bin/clang --version | head -2
+
+      - name: Configure
+        env:
+          CLANG_PREBUILTS_PATH: ${{ github.workspace }}/clang-r346389c/
+        run: |
+          make ARCH=arm64 O=out CLANG_PREBUILTS_PATH="$CLANG_PREBUILTS_PATH" merge_kirin970_defconfig
+
+      - name: Build
+        env:
+          CLANG_PREBUILTS_PATH: ${{ github.workspace }}/clang-r346389c/
+          CROSS_COMPILE: ${{ github.workspace }}/gcc4.9/bin/aarch64-linux-android-
+          GCC_TOOLCHAIN: ${{ github.workspace }}/gcc4.9
+          CLANG_TRIPLE: aarch64-linux-gnu-
+        run: |
+          make ARCH=arm64 O=out -j4 \
+            CLANG_PREBUILTS_PATH="$CLANG_PREBUILTS_PATH" \
+            CROSS_COMPILE="$CROSS_COMPILE" \
+            GCC_TOOLCHAIN="$GCC_TOOLCHAIN" \
+            CLANG_TRIPLE="$CLANG_TRIPLE"
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: kirin970-4.14-vmlinux
+          if-no-files-found: error
+          path: |
+            out/vmlinux
+            out/System.map
+            out/.config
+            out/arch/arm64/boot/Image.gz
