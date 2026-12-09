@@ -26,6 +26,7 @@ jobs:
 
       - name: Configure
         env:
+          CLANG_PREBUILTS_PATH: ${{ github.workspace }}/clang-r346389c/
           CC: ${{ github.workspace }}/clang-r346389c/bin/clang-8
         run: |
           make ARCH=arm64 O=out \
@@ -38,6 +39,7 @@ jobs:
 
       - name: Build
         env:
+          CLANG_PREBUILTS_PATH: ${{ github.workspace }}/clang-r346389c/
           CC: ${{ github.workspace }}/clang-r346389c/bin/clang-8
         run: |
           make ARCH=arm64 O=out -j4 \
