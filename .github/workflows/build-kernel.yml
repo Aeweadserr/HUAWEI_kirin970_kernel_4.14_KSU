@@ -14,31 +14,32 @@ jobs:
       - name: Install host packages
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq build-essential bc bison flex libssl-dev libelf-dev python-is-python3
-
-      - name: Prepare bundled toolchains
-        run: |
-          chmod +x clang-r346389c/bin/* gcc4.9/bin/*
-          clang-r346389c/bin/clang --version | head -2
+          sudo apt-get install -y -qq build-essential bc bison flex libssl-dev libelf-dev python-is-python3 clang binutils-aarch64-linux-gnu
+          aarch64-linux-gnu-ld --version | head -1
+          clang --version | head -1
 
       - name: Configure
         env:
-          CLANG_PREBUILTS_PATH: ${{ github.workspace }}/clang-r346389c/
+          CC: ${{ github.workspace }}/clang-r346389c/bin/clang-8
         run: |
-          make ARCH=arm64 O=out CLANG_PREBUILTS_PATH="$CLANG_PREBUILTS_PATH" merge_kirin970_defconfig
+          make ARCH=arm64 O=out \
+            HOSTCC=clang HOSTCXX=clang++ \
+            CC="$CC" \
+            CROSS_COMPILE=aarch64-linux-gnu- \
+            CLANG_TRIPLE=aarch64-linux-gnu- \
+            GCC_TOOLCHAIN=/usr \
+            merge_kirin970_defconfig
 
       - name: Build
         env:
-          CLANG_PREBUILTS_PATH: ${{ github.workspace }}/clang-r346389c/
-          CROSS_COMPILE: ${{ github.workspace }}/gcc4.9/bin/aarch64-linux-android-
-          GCC_TOOLCHAIN: ${{ github.workspace }}/gcc4.9
-          CLANG_TRIPLE: aarch64-linux-gnu-
+          CC: ${{ github.workspace }}/clang-r346389c/bin/clang-8
         run: |
           make ARCH=arm64 O=out -j4 \
-            CLANG_PREBUILTS_PATH="$CLANG_PREBUILTS_PATH" \
-            CROSS_COMPILE="$CROSS_COMPILE" \
-            GCC_TOOLCHAIN="$GCC_TOOLCHAIN" \
-            CLANG_TRIPLE="$CLANG_TRIPLE"
+            HOSTCC=clang HOSTCXX=clang++ \
+            CC="$CC" \
+            CROSS_COMPILE=aarch64-linux-gnu- \
+            CLANG_TRIPLE=aarch64-linux-gnu- \
+            GCC_TOOLCHAIN=/usr
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
