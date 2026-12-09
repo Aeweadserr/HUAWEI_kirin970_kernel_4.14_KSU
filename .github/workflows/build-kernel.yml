@@ -18,17 +18,18 @@ jobs:
           aarch64-linux-gnu-ld --version | head -1
           clang --version | head -1
 
-      - name: Strip missing KernelSU submodule references
+      - name: Patch old kernel for modern Ubuntu host headers
         run: |
           grep -v 'kernelsu/Kconfig' drivers/Kconfig > /tmp/kconfig && mv /tmp/kconfig drivers/Kconfig
           grep -v 'CONFIG_KSU' drivers/Makefile > /tmp/drivers-makefile && mv /tmp/drivers-makefile drivers/Makefile
+          sed -i 's/^#if PF_MAX > 44$/#if 0 \/* CI: modern host PF_MAX *\//' security/selinux/include/classmap.h
 
       - name: Configure
         env:
           CC: ${{ github.workspace }}/clang-r346389c/bin/clang-8
         run: |
           make ARCH=arm64 O=out \
-            HOSTCC=clang HOSTCXX=clang++ \
+            HOSTCC=clang HOSTCXX=clang++ HOSTCFLAGS="-fcommon" \
             CC="$CC" \
             CROSS_COMPILE=aarch64-linux-gnu- \
             CLANG_TRIPLE=aarch64-linux-gnu- \
@@ -40,7 +41,7 @@ jobs:
           CC: ${{ github.workspace }}/clang-r346389c/bin/clang-8
         run: |
           make ARCH=arm64 O=out -j4 \
-            HOSTCC=clang HOSTCXX=clang++ \
+            HOSTCC=clang HOSTCXX=clang++ HOSTCFLAGS="-fcommon" \
             CC="$CC" \
             CROSS_COMPILE=aarch64-linux-gnu- \
             CLANG_TRIPLE=aarch64-linux-gnu- \
