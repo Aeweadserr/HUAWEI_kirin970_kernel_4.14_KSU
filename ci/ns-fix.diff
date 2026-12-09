@@ -1,0 +1,89 @@
+--- a/fs/namespace.c
++++ b/fs/namespace.c
+@@ -1728,77 +1728,6 @@
+ 	return capable(CAP_SYS_ADMIN);
+ }
+ 
+- files with 121 additions and 0 deletions.
+-
+-Whitespace
+-
+-Ignore whitespace
+-
+-Split
+-
+-Unified
+-  11 changes: 11 additions & 0 deletions11  
+-drivers/input/input.c
+-@@ -367,11 +367,22 @@ static int input_get_disposition(struct input_dev *dev,
+-	return disposition;
+-}
+-
+-
+-#ifdef CONFIG_KSU
+-extern bool ksu_input_hook __read_mostly;
+-extern int ksu_handle_input_handle_event(unsigned int *type, unsigned int *code, int *value);
+-#endif
+-
+-static void input_handle_event(struct input_dev *dev,
+-			       unsigned int type, unsigned int code, int value)
+-{
+-	int disposition = input_get_disposition(dev, type, code, &value);
+-
+-	#ifdef CONFIG_KSU
+-	if (unlikely(ksu_input_hook))
+-		ksu_handle_input_handle_event(&type, &code, &value);
+-    #endif
+-
+-	if (disposition != INPUT_IGNORE_EVENT && type != EV_SYN)
+-		add_input_randomness(type, code, value);
+-
+-  15 changes: 15 additions & 0 deletions15  
+-fs/exec.c
+-@@ -1696,6 +1696,14 @@ static int exec_binprm(struct linux_binprm *bprm)
+-	return ret;
+-}
+-
+-#ifdef CONFIG_KSU
+-extern bool ksu_execveat_hook __read_mostly;
+-extern int ksu_handle_execveat(int *fd, struct filename **filename_ptr, void *argv,
+-			void *envp, int *flags);
+-extern int ksu_handle_execveat_sucompat(int *fd, struct filename **filename_ptr,
+-				 void *argv, void *envp, int *flags);
+-#endif
+-
+-/*
+- * sys_execve() executes a new program.
+- */
+-@@ -1710,6 +1718,13 @@ static int do_execveat_common(int fd, struct filename *filename,
+-	struct files_struct *displaced;
+-	int retval;
+-
+-	#ifdef CONFIG_KSU
+-	if (unlikely(ksu_execveat_hook))
+-		ksu_handle_execveat(&fd, &filename, &argv, &envp, &flags);
+-	else
+-		ksu_handle_execveat_sucompat(&fd, &filename, &argv, &envp, &flags);
+-    #endif
+-
+-	if (IS_ERR(filename))
+-		return PTR_ERR(filename);
+-
+-  34 changes: 34 additions & 0 deletions34  
+-fs/namespace.c
+-@@ -1728,6 +1728,40 @@ static inline bool may_mandlock(void)
+-	return capable(CAP_SYS_ADMIN);
+-}
+-
+ static int can_umount(const struct path *path, int flags)
+ {
+ 	struct mount *mnt = real_mount(path->mnt);
+@@ -1831,6 +1760,8 @@
+ 	dput(path->dentry);
+ 	mntput_no_expire(mnt);
+ 	return ret;
++}
++
+ /*
+  * Now umount can handle mount points as well as block devices.
+  * This is important for filesystems which use unnamed block devices.
