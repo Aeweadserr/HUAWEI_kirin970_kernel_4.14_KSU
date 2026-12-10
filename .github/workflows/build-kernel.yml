@@ -36,7 +36,11 @@ jobs:
           sed -i 's/^CONFIG_CFI=y$/# CONFIG_CFI is not set/' arch/arm64/configs/merge_kirin970_defconfig
           sed -i 's/^CONFIG_CFI_CLANG=y$/# CONFIG_CFI_CLANG is not set/' arch/arm64/configs/merge_kirin970_defconfig
           sed -i 's/^CONFIG_CFI_CLANG_SHADOW=y$/# CONFIG_CFI_CLANG_SHADOW is not set/' arch/arm64/configs/merge_kirin970_defconfig
-          grep -E 'CONFIG_(LTO|LTO_CLANG|LTO_NONE|CFI|CFI_CLANG)' arch/arm64/configs/merge_kirin970_defconfig
+          # Vendor drivers whose implementations live outside this tree -> undefined refs at link.
+          for sym in HUAWEI_BASTET MADAPT HUAWEI_EMCOM; do
+            sed -i "s/^CONFIG_${sym}=y$/# CONFIG_${sym} is not set/" arch/arm64/configs/merge_kirin970_defconfig
+          done
+          grep -E 'CONFIG_(LTO|LTO_CLANG|LTO_NONE|CFI|CFI_CLANG|HUAWEI_BASTET|MADAPT|HUAWEI_EMCOM)' arch/arm64/configs/merge_kirin970_defconfig
 
       - name: Configure
         env:
