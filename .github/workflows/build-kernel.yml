@@ -28,6 +28,15 @@ jobs:
           git apply ci/ns-fix.diff
           grep -vE 'obj-y[[:space:]]*\+=[[:space:]]*modem/' drivers/hisi/Makefile > /tmp/hisi-makefile && mv /tmp/hisi-makefile drivers/hisi/Makefile
           if grep -qE 'obj-y[[:space:]]*\+=[[:space:]]*modem/' drivers/hisi/Makefile; then echo 'ERROR: Hisi modem still enabled'; exit 1; fi
+          # LTO_CLANG + CFI force a huge ld.lld -r link that OOM-kills the runner.
+          # We only need vmlinux + DWARF for struct-offset extraction; disable both.
+          sed -i 's/^CONFIG_LTO=y$/# CONFIG_LTO is not set/' arch/arm64/configs/merge_kirin970_defconfig
+          sed -i 's/^CONFIG_LTO_CLANG=y$/# CONFIG_LTO_CLANG is not set/' arch/arm64/configs/merge_kirin970_defconfig
+          sed -i 's/^# CONFIG_LTO_NONE is not set$/CONFIG_LTO_NONE=y/' arch/arm64/configs/merge_kirin970_defconfig
+          sed -i 's/^CONFIG_CFI=y$/# CONFIG_CFI is not set/' arch/arm64/configs/merge_kirin970_defconfig
+          sed -i 's/^CONFIG_CFI_CLANG=y$/# CONFIG_CFI_CLANG is not set/' arch/arm64/configs/merge_kirin970_defconfig
+          sed -i 's/^CONFIG_CFI_CLANG_SHADOW=y$/# CONFIG_CFI_CLANG_SHADOW is not set/' arch/arm64/configs/merge_kirin970_defconfig
+          grep -E 'CONFIG_(LTO|LTO_CLANG|LTO_NONE|CFI|CFI_CLANG)' arch/arm64/configs/merge_kirin970_defconfig
 
       - name: Configure
         env:
