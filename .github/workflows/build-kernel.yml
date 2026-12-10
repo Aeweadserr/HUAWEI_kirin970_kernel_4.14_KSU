@@ -26,7 +26,8 @@ jobs:
           sed -i 's/^#if PF_MAX > 44$/#if 0 \/* CI: modern host PF_MAX *\//' security/selinux/include/classmap.h
           sed -i -E 's/^[[:space:]]+ifdef CONFIG_KSU$/#ifdef CONFIG_KSU/' fs/exec.c
           git apply ci/ns-fix.diff
-          grep -vE 'obj-y[[:space:]]*\+=[[]:space:]]*modem/' drivers/hisi/Makefile > /tmp/hisi-makefile && mv /tmp/hisi-makefile drivers/hisi/Makefile
+          grep -vE 'obj-y[[:space:]]*\+=[[:space:]]*modem/' drivers/hisi/Makefile > /tmp/hisi-makefile && mv /tmp/hisi-makefile drivers/hisi/Makefile
+          if grep -qE 'obj-y[[:space:]]*\+=[[:space:]]*modem/' drivers/hisi/Makefile; then echo 'ERROR: Hisi modem still enabled'; exit 1; fi
 
       - name: Configure
         env:
