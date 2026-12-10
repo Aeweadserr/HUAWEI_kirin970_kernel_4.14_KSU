@@ -36,11 +36,21 @@ jobs:
           sed -i 's/^CONFIG_CFI=y$/# CONFIG_CFI is not set/' arch/arm64/configs/merge_kirin970_defconfig
           sed -i 's/^CONFIG_CFI_CLANG=y$/# CONFIG_CFI_CLANG is not set/' arch/arm64/configs/merge_kirin970_defconfig
           sed -i 's/^CONFIG_CFI_CLANG_SHADOW=y$/# CONFIG_CFI_CLANG_SHADOW is not set/' arch/arm64/configs/merge_kirin970_defconfig
-          # Vendor drivers whose implementations live outside this tree -> undefined refs at link.
-          for sym in HUAWEI_BASTET MADAPT HUAWEI_EMCOM; do
-            sed -i "s/^CONFIG_${sym}=y$/# CONFIG_${sym} is not set/" arch/arm64/configs/merge_kirin970_defconfig
-          done
-          grep -E 'CONFIG_(LTO|LTO_CLANG|LTO_NONE|CFI|CFI_CLANG|HUAWEI_BASTET|MADAPT|HUAWEI_EMCOM)' arch/arm64/configs/merge_kirin970_defconfig
+          grep -E 'CONFIG_(LTO|LTO_CLANG|LTO_NONE|CFI|CFI_CLANG)' arch/arm64/configs/merge_kirin970_defconfig
+          # Link-only stubs for vendor symbols whose implementations live outside this tree.
+          cat > init/ci_vendor_stubs.c <<'EOF'
+          /* CI-only: satisfy link; never booted. Signatures intentionally loose. */
+          void bastet_comm_init(void) {}
+          int bastet_comm_write(void *msg, unsigned int len, unsigned int type) { return 0; }
+          int bastet_comm_keypsInfo_write(unsigned int state) { return 0; }
+          int bsp_reset_cb_func_register(const char *name, void *func, int ud, int prio) { return 0; }
+          int get_modem_rab_id(void *info) { return 0; }
+          unsigned int mdrv_nv_writeex(unsigned int m, unsigned int i, void *d, unsigned int l) { return 0; }
+          unsigned int mdrv_nv_get_length(unsigned int i, unsigned int *l) { return 0; }
+          unsigned int mdrv_nv_readex(unsigned int m, unsigned int i, void *d, unsigned int l) { return 0; }
+          unsigned int mdrv_nv_flush(void) { return 0; }
+          EOF
+          printf '\nobj-y += ci_vendor_stubs.o\n' >> init/Makefile
 
       - name: Configure
         env:
