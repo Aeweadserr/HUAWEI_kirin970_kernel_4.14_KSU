@@ -120,7 +120,8 @@
  *   random_table            0xffffff800a2d1b48 (off 0x2251b48)
  *   random_table[5].data    0xffffff800a2d1c90 (off 0x2251c90, .rela.dyn
  *                            R_AARCH64_RELATIVE addend = sysctl_bootid)
- *   random_table[5].proc_handler = 0xa2d1ca8 -> proc_do_uuid
+ *   random_table[5].proc_handler 0xa2d1ca8 -> proc_do_uuid (RELA-verified)
+ *   ashmem_misc.fops 0xa334818 -> ashmem_fops (RELA-verified)
  *   sysctl_bootid           0xffffff800a68e22c (off 0x260e22c)
  * Overwriting random_table[5].data with &loggers[0][1] makes
  * /proc/sys/kernel/random/boot_id emit the slid &nfulnl_logger. */
