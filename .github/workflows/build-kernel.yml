@@ -41,6 +41,33 @@ jobs:
           # generation fails -> undefined __crc_* at final link. Not needed for DWARF.
           sed -i 's/^CONFIG_MODVERSIONS=y$/# CONFIG_MODVERSIONS is not set/' arch/arm64/configs/merge_kirin970_defconfig
           grep -n 'CONFIG_MODVERSIONS' arch/arm64/configs/merge_kirin970_defconfig
+          # Pre-generated vendor .S dumps still carry MODVERSIONS ___kcrctab tables
+          # (".long __crc_*" ABS32). With MODVERSIONS off those symbols vanish -> strip.
+          python3 - <<'PY'
+          import pathlib
+          n = 0
+          for p in pathlib.Path('.').rglob('*.S'):
+              try:
+                  s = p.read_text(errors='replace')
+              except OSError:
+                  continue
+              if '___kcrctab' not in s:
+                  continue
+              out, skip = [], False
+              for line in s.splitlines(keepends=True):
+                  st = line.strip()
+                  if st.startswith('.section') and '___kcrctab' in st:
+                      skip = True
+                      continue
+                  if skip:
+                      if st.startswith('.previous'):
+                          skip = False
+                      continue
+                  out.append(line)
+              p.write_text(''.join(out))
+              n += 1
+          print('stripped ___kcrctab from %d .S files' % n)
+          PY
           # ld.lld rejects GNU-ld-only "-p" in LDFLAGS_vmlinux (arch/arm64/Makefile:13).
           sed -i -E 's/^(LDFLAGS_vmlinux[[:space:]]*:=[[:space:]]*)-p[[:space:]]+/\1/' arch/arm64/Makefile
           grep -n '^LDFLAGS_vmlinux' arch/arm64/Makefile
