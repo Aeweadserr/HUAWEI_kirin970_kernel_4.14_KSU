@@ -37,6 +37,10 @@ jobs:
           sed -i 's/^CONFIG_CFI_CLANG=y$/# CONFIG_CFI_CLANG is not set/' arch/arm64/configs/merge_kirin970_defconfig
           sed -i 's/^CONFIG_CFI_CLANG_SHADOW=y$/# CONFIG_CFI_CLANG_SHADOW is not set/' arch/arm64/configs/merge_kirin970_defconfig
           grep -E 'CONFIG_(LTO|LTO_CLANG|LTO_NONE|CFI|CFI_CLANG)' arch/arm64/configs/merge_kirin970_defconfig
+          # MODVERSIONS generates __crc_* refs for out-of-tree exports whose version
+          # generation fails -> undefined __crc_* at final link. Not needed for DWARF.
+          sed -i 's/^CONFIG_MODVERSIONS=y$/# CONFIG_MODVERSIONS is not set/' arch/arm64/configs/merge_kirin970_defconfig
+          grep -n 'CONFIG_MODVERSIONS' arch/arm64/configs/merge_kirin970_defconfig
           # ld.lld rejects GNU-ld-only "-p" in LDFLAGS_vmlinux (arch/arm64/Makefile:13).
           sed -i -E 's/^(LDFLAGS_vmlinux[[:space:]]*:=[[:space:]]*)-p[[:space:]]+/\1/' arch/arm64/Makefile
           grep -n '^LDFLAGS_vmlinux' arch/arm64/Makefile
