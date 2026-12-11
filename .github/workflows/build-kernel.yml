@@ -37,6 +37,9 @@ jobs:
           sed -i 's/^CONFIG_CFI_CLANG=y$/# CONFIG_CFI_CLANG is not set/' arch/arm64/configs/merge_kirin970_defconfig
           sed -i 's/^CONFIG_CFI_CLANG_SHADOW=y$/# CONFIG_CFI_CLANG_SHADOW is not set/' arch/arm64/configs/merge_kirin970_defconfig
           grep -E 'CONFIG_(LTO|LTO_CLANG|LTO_NONE|CFI|CFI_CLANG)' arch/arm64/configs/merge_kirin970_defconfig
+          # ld.lld rejects GNU-ld-only "-p" in LDFLAGS_vmlinux (arch/arm64/Makefile:13).
+          sed -i -E 's/^(LDFLAGS_vmlinux[[:space:]]*:=[[:space:]]*)-p[[:space:]]+/\1/' arch/arm64/Makefile
+          grep -n '^LDFLAGS_vmlinux' arch/arm64/Makefile
           # Link-only stubs for vendor symbols whose implementations live outside this tree.
           cat > init/ci_vendor_stubs.c <<'EOF'
           /* CI-only: satisfy link; never booted. Signatures intentionally loose. */
