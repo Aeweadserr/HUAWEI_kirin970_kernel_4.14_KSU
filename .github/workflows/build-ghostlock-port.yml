@@ -1,0 +1,56 @@
+name: Build GhostLock port (kirin970-4.14.116)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'ghostlock-port/**'
+      - '.github/workflows/build-ghostlock-port.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout port files only
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            ghostlock-port
+
+      - name: Fetch upstream exploit skeleton
+        run: |
+          git clone --depth 1 https://github.com/yijiacloud/ghostlock-cve-2026-43499-4.19-k40.git "$RUNNER_TEMP/ghostlock"
+
+      - name: Install Kirin 970 target
+        run: |
+          cp -rv ghostlock-port/src/targets/kirin970-4.14.116 "$RUNNER_TEMP/ghostlock/src/targets/"
+          make -C "$RUNNER_TEMP/ghostlock" list-projects
+
+      - name: Locate Android NDK
+        run: |
+          NDK="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
+          test -x "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android29-clang" || {
+            echo "::error::NDK aarch64-linux-android29-clang not found in $NDK"; exit 1;
+          }
+          echo "NDK_ROOT=$NDK" >> "$GITHUB_ENV"
+          echo "using NDK: $NDK"
+
+      - name: Build preload.so (API 29 / Android 10)
+        run: |
+          make -C "$RUNNER_TEMP/ghostlock" PROJECT=kirin970-4.14.116 API=29 info
+          make -C "$RUNNER_TEMP/ghostlock" PROJECT=kirin970-4.14.116 API=29 preload
+
+      - name: Verify artifact
+        run: |
+          file "$RUNNER_TEMP/ghostlock/build/kirin970-4.14.116/bin/preload.so"
+          sha256sum "$RUNNER_TEMP/ghostlock/build/kirin970-4.14.116/bin/preload.so"
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: ghostlock-kirin970-4.14.116
+          path: |
+            ${{ runner.temp }}/ghostlock/build/kirin970-4.14.116/bin/preload.so
+            ${{ runner.temp }}/ghostlock/build/embed/su_daemon_aarch64_pie
+          if-no-files-found: error
