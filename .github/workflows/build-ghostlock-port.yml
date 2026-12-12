@@ -25,6 +25,7 @@ jobs:
       - name: Install Kirin 970 target
         run: |
           cp -rv ghostlock-port/src/targets/kirin970-4.14.116 "$RUNNER_TEMP/ghostlock/src/targets/"
+          cp -v ghostlock-port/src/kernelsnitch/futex_hash.h "$RUNNER_TEMP/ghostlock/src/kernelsnitch/futex_hash.h"
           make -C "$RUNNER_TEMP/ghostlock" PROJECT=kirin970-4.14.116 list-projects
 
       - name: Locate Android NDK
